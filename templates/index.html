@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فلوس — مصاريفي</title>
+<style>
+  :root{color-scheme:light;--page:#f4f1e8;--surface:#fdfbf5;--line:#d9d3c2;--text:#1c2130;--muted:#565c6b;--brand:#1f45b8;--on-brand:#fdfbf5;--good:#1d6b3a;--bad:#a92c22}
+  body{font-family:system-ui,sans-serif;line-height:1.6;max-width:720px;margin:auto;padding:20px;background:var(--page);color:var(--text)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px;margin:16px 0}
+  input,select,button{font:inherit;color:inherit;padding:8px 12px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--surface)}
+  button{cursor:pointer;font-weight:700}
+  form.add{display:flex;flex-wrap:wrap;gap:8px}.add button{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  .bar{height:8px;background:var(--brand);border-radius:4px;margin:4px 0 12px}
+  table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid var(--line)}
+  .error{color:var(--bad)}a{color:var(--brand)}
+</style>
+<h1>فلوس</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<div class="card">
+  <form class="add" method="post" action="{{ url_for('add') }}">
+    <input type="hidden" name="token" value="{{ session.token }}">
+    <input name="amount" inputmode="decimal" placeholder="المبلغ (دج)" required>
+    <select name="category">{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select>
+    <input type="date" name="day" value="{{ today }}" required>
+    <input name="note" placeholder="ملاحظة" maxlength="100">
+    <button>زيد</button>
+  </form>
+</div>
+<div class="card">
+  <h2>المجموع: {{ "{:,.2f}".format(total / 100) }} دج</h2>
+  {% for t in totals %}
+    <div>{{ t.category }} — {{ "{:,.2f}".format(t.cents / 100) }} دج</div>
+    <div class="bar" style="width: {{ (100 * t.cents / total) | round(1) }}%"></div>
+  {% endfor %}
+</div>
+<div class="card">
+  <table>
+    {% for r in rows %}
+    <tr><td>{{ r.day }}</td><td>{{ r.category }}</td><td>{{ r.note }}</td><td>{{ "{:,.2f}".format(r.cents / 100) }}</td>
+      <td><form method="post" action="{{ url_for('delete', expense_id=r.id) }}">
+        <input type="hidden" name="token" value="{{ session.token }}"><button aria-label="امسح">✕</button></form></td></tr>
+    {% else %}<tr><td>ما كاين حتى مصروف.</td></tr>{% endfor %}
+  </table>
+  <p><a href="{{ url_for('export') }}">⬇ حمّل CSV</a></p>
+</div>
